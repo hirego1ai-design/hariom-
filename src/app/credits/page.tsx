@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import CandidateSidebar from "@/components/candidate/CandidateSidebar";
 
 type Service = { serviceKey: string; name: string; description: string | null; creditCost: number };
@@ -208,12 +209,12 @@ export default function CandidateCreditsPage() {
               <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Job Opportunities</p>
               <p className="mt-2 text-sm text-white/80 font-medium">Explore active verified job openings matching your profile.</p>
             </div>
-            <a
+            <Link
               href="/jobs"
               className="mt-4 inline-flex items-center justify-center rounded-xl btn-3d-red px-5 py-3 text-xs font-bold text-white text-center"
             >
               Browse Jobs
-            </a>
+            </Link>
           </div>
         </section>
 

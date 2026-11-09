@@ -17,6 +17,7 @@ export interface NavRailItem {
 const mainNavItems: NavRailItem[] = [
   { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: "dashboard" },
   { id: "profile", label: "My Profile", href: "/profile", icon: "person" },
+  { id: "passport", label: "Talent Passport 2.0", href: "/candidate/talent-passport", icon: "badge", badge: "NEW" },
   { id: "readiness", label: "Job-Ready Assessment", href: "/assessment/readiness", icon: "verified" },
   { id: "jobs", label: "Browse Opportunities", href: "/jobs", icon: "work" },
   { id: "applications", label: "Applications", href: "/applications", icon: "description" },
