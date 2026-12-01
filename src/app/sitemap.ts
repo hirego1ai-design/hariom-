@@ -118,13 +118,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         })),
     ];
   } catch {
-    // Keep the sitemap available even during a temporary database outage.
+    // Repository-managed blogs remain discoverable during CMS outages.
     return [
       ...staticEntries,
       ...mockInterviewRoleEntries,
       ...freePostingCityEntries,
       ...jobCityEntries,
       ...launchPressReleaseEntry,
+      ...repositoryBlogs().map((post) => ({
+        url: `${PUBLIC_ORIGIN}/blog/${post.slug}`,
+        lastModified: post.updatedAt,
+        changeFrequency: "monthly" as const,
+        priority: .65,
+      })),
     ];
   }
 }
