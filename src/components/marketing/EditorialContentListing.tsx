@@ -2,12 +2,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { effectivePublishedWhere, editorialPublicPath } from "@/lib/contentCms";
+import { mergePublicEditorial, type PublicEditorialItem } from "@/lib/repositoryBlogs";
 
 type Filter = "ALL" | "BLOG" | "PRESS_RELEASE";
 
 export default async function EditorialContentListing({ filter = "ALL" }: { filter?: Filter }) {
   const type = filter === "ALL" ? undefined : filter;
-  let rows;
+  let rows: PublicEditorialItem[];
   try {
     rows = await prisma.editorialContent.findMany({
       where: effectivePublishedWhere(new Date(), type),
@@ -24,6 +25,8 @@ export default async function EditorialContentListing({ filter = "ALL" }: { filt
       </div>
     );
   }
+
+  rows = mergePublicEditorial(rows, filter !== "PRESS_RELEASE");
 
   if (!rows.length) {
     return (
