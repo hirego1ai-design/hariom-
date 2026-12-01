@@ -184,6 +184,12 @@ function PieChart3D() {
 export default function HomePage() {
   return (
     <MarketingShell home>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({"@context":"https://schema.org","@type":"WebSite","name":"HireGo AI","alternateName":["HireGoai","hiregoai.com"],"url":"https://www.hiregoai.com/"}),
+        }}
+      />
       {/* ─── 1. HERO SECTION (Layout 100% Preserved - "Hiring" starts Blue & ends Green) ─── */}
       <section className={`${heroStyles.hero} ${heroFont.variable}`}>
         <HeroSky />
