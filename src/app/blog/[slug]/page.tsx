@@ -10,11 +10,18 @@ import { repositoryBlog } from "@/lib/repositoryBlogs";
 export const revalidate = 300;
 
 async function getPost(slug: string) {
-  const cms = await prisma.editorialContent.findFirst({
-    where: { AND: [{ slug, type: "BLOG" }, effectivePublishedWhere(new Date(), "BLOG")] },
-    include: { author: { select: { name: true } } },
-  });
-  return cms ?? repositoryBlog(slug);
+  const fallback = repositoryBlog(slug);
+  try {
+    const cms = await prisma.editorialContent.findFirst({
+      where: { AND: [{ slug, type: "BLOG" }, effectivePublishedWhere(new Date(), "BLOG")] },
+      include: { author: { select: { name: true } } },
+    });
+    return cms ?? fallback;
+  } catch (error) {
+    if (!fallback) throw error;
+    console.warn("CMS unavailable for repository blog; serving published repository content.");
+    return fallback;
+  }
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
