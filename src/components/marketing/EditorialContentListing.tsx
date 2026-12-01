@@ -18,7 +18,8 @@ export default async function EditorialContentListing({ filter = "ALL" }: { filt
     });
   } catch (error) {
     console.error("Editorial content listing unavailable", error);
-    return (
+    rows = mergePublicEditorial([], filter !== "PRESS_RELEASE");
+    if (!rows.length) return (
       <div role="status" className="rounded-3xl border border-amber-400/20 bg-amber-400/[0.05] p-10 text-center">
         <p className="text-sm font-semibold text-amber-100">News & Insights are temporarily unavailable.</p>
         <p className="mt-2 text-sm text-slate-500">Please try again shortly.</p>
