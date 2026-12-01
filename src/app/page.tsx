@@ -16,8 +16,8 @@ const heroFont = Outfit({ subsets: ["latin"], display: "swap", variable: "--font
 
 export const metadata: Metadata = marketingMetadata({
   path: "/",
-  title: "HireGo AI | Autonomous Agentic Hiring Operating System",
-  description: "HireGo AI is the autonomous hiring operating system connecting sourcing, screening, video resumes, assessments, and interview coordination.",
+  title: "AI Hiring Platform & Managed Recruitment | HireGo AI",
+  description: "HireGo AI connects AI recruitment, candidate screening, video resumes and interview scheduling with pay-per-hire managed hiring services in India.",
   image: "/marketing/og/home.webp",
 });
 
@@ -191,21 +191,21 @@ export default function HomePage() {
         <div className={heroStyles.copy} data-hero-copy>
           {/* Headline: "Hiring" starts with Blue (#0066FC) and ends with Green (#03BE45) */}
           <h1 className={heroStyles.headline}>
-            Welcome to Future of{" "}
+            AI-Powered{" "}
             <span className="inline-block text-luxury-gradient font-black tracking-tight drop-shadow-[0_4px_24px_rgba(0,102,252,0.5)]">
               Hiring
             </span>
           </h1>
-          <p className={heroStyles.tagline}>The world’s fastest hiring platform.</p>
+          <p className={heroStyles.tagline}>Autonomous Agentic Hiring Operating System</p>
           <div className="mx-auto mt-5 max-w-3xl text-slate-200">
-            <p className={heroStyles.description}>Designed to reduce recruiting time by up to 80–85%.</p>
+            <p className={heroStyles.description}>Streamline recruitment with AI-powered sourcing, assessments and interview coordination.</p>
             <p className="mt-3 text-sm leading-6 text-slate-300">
-              HireGo AI helps employers manage sourcing, candidate screening, interviews and hiring operations, with people making the final hiring decisions.
+              HireGo AI helps employers hire through connected recruitment software and managed pay-per-hire services in India. Your hiring team makes the final decisions.
             </p>
           </div>
           <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
             <Link
-              href="/pricing"
+              href="/pay-per-hire"
               className={`${heroStyles.primaryCta} rounded-full bg-white px-12 py-3 font-semibold text-[#1450c5] transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 shadow-[0_10px_25px_-5px_rgba(255,255,255,0.4)]`}
             >
               Explore Managed Hiring <span aria-hidden className="ml-2">↗</span>
@@ -235,7 +235,7 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-5">
           <div className="flex shrink-0 items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-black text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.2)]">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>LIVE OS TELEMETRY</span>
+            <span>ILLUSTRATIVE WORKFLOW</span>
           </div>
 
           <div className="overflow-hidden whitespace-nowrap mask-gradient-x flex-1">
@@ -297,8 +297,8 @@ export default function HomePage() {
                   </p>
                 </div>
                 <div className="mt-6 border-t border-white/10 pt-4 flex items-center justify-between text-xs font-bold">
-                  <span className="text-cyan-300">⚡ 40+ hrs saved / role</span>
-                  <span className="text-slate-400">100K+ Indexed</span>
+                  <span className="text-cyan-300">⚡ Automated sourcing</span>
+                  <span className="text-slate-400">Talent discovery</span>
                 </div>
               </div>
             </div>
@@ -322,7 +322,7 @@ export default function HomePage() {
                   </p>
                 </div>
                 <div className="mt-6 border-t border-white/10 pt-4 flex items-center justify-between text-xs font-bold">
-                  <span className="text-rose-400">🎥 85% Accuracy</span>
+                  <span className="text-rose-400">🎥 Assessment evidence</span>
                   <span className="text-slate-400">Anti-Cheat Scan</span>
                 </div>
               </div>
@@ -472,7 +472,7 @@ export default function HomePage() {
                     <div className="flex items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-black text-emerald-400">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        LIVE PIPELINE ACTIVE
+                        EXAMPLE PIPELINE
                       </span>
                     </div>
                   </div>
