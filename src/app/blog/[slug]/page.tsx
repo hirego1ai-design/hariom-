@@ -5,14 +5,16 @@ import EditorialArticle from "@/components/marketing/EditorialArticle";
 import { prisma } from "@/lib/prisma";
 import { effectivePublishedWhere, editorialPublicPath } from "@/lib/contentCms";
 import { clampSeoDescription, normalizeHireGoCanonical, PUBLIC_ORIGIN } from "@/lib/publicDiscovery";
+import { repositoryBlog } from "@/lib/repositoryBlogs";
 
 export const revalidate = 300;
 
 async function getPost(slug: string) {
-  return prisma.editorialContent.findFirst({
+  const cms = await prisma.editorialContent.findFirst({
     where: { AND: [{ slug, type: "BLOG" }, effectivePublishedWhere(new Date(), "BLOG")] },
     include: { author: { select: { name: true } } },
   });
+  return cms ?? repositoryBlog(slug);
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -48,7 +50,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
     description,
     datePublished: published.toISOString(),
     dateModified: item.updatedAt.toISOString(),
-    author: { "@type": "Person", name: item.author.name },
+    author: { "@type": item.id.startsWith("repo-blog:") ? "Organization" : "Person", name: item.author.name },
     publisher: { "@type": "Organization", name: "HireGo AI", url: PUBLIC_ORIGIN },
     mainEntityOfPage: canonical,
     ...(item.featuredImageFileId ? { image: `${PUBLIC_ORIGIN}/api/content/media/${item.featuredImageFileId}` } : {}),
