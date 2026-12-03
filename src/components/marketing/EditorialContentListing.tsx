@@ -2,12 +2,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { effectivePublishedWhere, editorialPublicPath } from "@/lib/contentCms";
+import { mergePublicEditorial, type PublicEditorialItem } from "@/lib/repositoryBlogs";
 
 type Filter = "ALL" | "BLOG" | "PRESS_RELEASE";
 
 export default async function EditorialContentListing({ filter = "ALL" }: { filter?: Filter }) {
   const type = filter === "ALL" ? undefined : filter;
-  let rows;
+  let rows: PublicEditorialItem[];
   try {
     rows = await prisma.editorialContent.findMany({
       where: effectivePublishedWhere(new Date(), type),
@@ -17,13 +18,16 @@ export default async function EditorialContentListing({ filter = "ALL" }: { filt
     });
   } catch (error) {
     console.error("Editorial content listing unavailable", error);
-    return (
+    rows = mergePublicEditorial([], filter !== "PRESS_RELEASE");
+    if (!rows.length) return (
       <div role="status" className="rounded-3xl border border-amber-400/20 bg-amber-400/[0.05] p-10 text-center">
         <p className="text-sm font-semibold text-amber-100">News & Insights are temporarily unavailable.</p>
         <p className="mt-2 text-sm text-slate-500">Please try again shortly.</p>
       </div>
     );
   }
+
+  rows = mergePublicEditorial(rows, filter !== "PRESS_RELEASE");
 
   if (!rows.length) {
     return (

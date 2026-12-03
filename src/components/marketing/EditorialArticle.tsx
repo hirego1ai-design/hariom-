@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { EditorialContent, User } from "@prisma/client";
+import type { PublicEditorialItem } from "@/lib/repositoryBlogs";
 import styles from "./EditorialArticle.module.css";
 import { editorialPublicPath, sanitizeRichHtml } from "@/lib/contentCms";
 
-type Item = EditorialContent & { author: Pick<User, "name"> };
+type Item = PublicEditorialItem;
 
 export default function EditorialArticle({ item }: { item: Item }) {
   const published = item.publishedAt || item.scheduledAt || item.createdAt;

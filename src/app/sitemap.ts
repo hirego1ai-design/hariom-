@@ -5,6 +5,7 @@ import { SEO_JOB_CITIES } from "@/lib/seoJobCities";
 import { categoriesForCity } from "@/lib/seoJobCategories";
 import { MOCK_INTERVIEW_ROLES } from "@/lib/revenueSeo";
 import { PUBLIC_ORIGIN } from "@/lib/publicDiscovery";
+import { repositoryBlogs } from "@/lib/repositoryBlogs";
 
 export const revalidate = 300;
 
@@ -101,6 +102,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...jobCityEntries,
       ...launchPressReleaseEntry,
       ...jobEntries,
+      ...repositoryBlogs().filter((post) => !editorial.some((item) => item.type === "BLOG" && item.slug === post.slug)).map((post) => ({
+        url: `${PUBLIC_ORIGIN}/blog/${post.slug}`,
+        lastModified: post.updatedAt,
+        changeFrequency: "monthly" as const,
+        priority: .65,
+      })),
       ...editorial
         .filter((item) => editorialPublicPath(item.type, item.slug) !== launchPressReleasePath)
         .map((item) => ({
@@ -111,13 +118,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         })),
     ];
   } catch {
-    // Keep the sitemap available even during a temporary database outage.
+    // Repository-managed blogs remain discoverable during CMS outages.
     return [
       ...staticEntries,
       ...mockInterviewRoleEntries,
       ...freePostingCityEntries,
       ...jobCityEntries,
       ...launchPressReleaseEntry,
+      ...repositoryBlogs().map((post) => ({
+        url: `${PUBLIC_ORIGIN}/blog/${post.slug}`,
+        lastModified: post.updatedAt,
+        changeFrequency: "monthly" as const,
+        priority: .65,
+      })),
     ];
   }
 }
