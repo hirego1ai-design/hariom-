@@ -94,3 +94,19 @@ test("self-serve pricing uses the live catalogue and displays all configured ben
   assert.doesNotMatch(pricing, /DEFAULT_PLANS|DEFAULT_COPILOT|slice\(0, 4\)/);
   assert.match(pricing, /\(plan.marketingBenefits \|\| \[\]\)\.map/);
 });
+
+
+test("pricing service showcases use compact scoped layouts and preserve customer routes", () => {
+  const marketing = read("../components/marketing/MarketingPage.tsx");
+  const showcase = read("../components/marketing/PricingServiceShowcase.tsx");
+  const css = read("../components/marketing/PricingServiceShowcase.module.css");
+  assert.match(marketing, /<PricingServiceShowcase \/>/);
+  assert.match(showcase, /AI Hiring Co-Pilot: Put Repetitive Hiring Operations on Autopilot\./);
+  assert.match(showcase, /Managed Hiring: Don’t Want to Manage Software\? We Deliver the Entire Hire\./);
+  for (const path of ["/ai-hiring-copilot", "/features", "/employer/managed-hiring/request", "/pay-per-hire", "/contact?topic=managed-hiring"]) {
+    assert.ok(showcase.includes(path));
+  }
+  assert.match(css, /padding: clamp\(18px, 2\.2vw, 30px\)/);
+  assert.match(css, /@container \(min-width: 830px\)/);
+  assert.doesNotMatch(showcase, /Aarav Sharma|42 Sourced|96% Match/);
+});
