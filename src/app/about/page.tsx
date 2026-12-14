@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MarketingShell from "@/components/marketing/MarketingShell";
 import { marketingMetadata } from "@/lib/marketingMetadata";
+import AboutExperience from "./AboutExperience";
+import styles from "./about.module.css";
 import {
   ArrowRight,
   Bot,
@@ -24,6 +26,8 @@ export const metadata: Metadata = marketingMetadata({
   description,
   image: "/marketing/og/about.webp",
 });
+
+const brandAccents = ["blue", "red", "yellow", "green"] as const;
 
 const workflow = [
   {
@@ -51,6 +55,7 @@ const workflow = [
 const services = [
   {
     icon: Users,
+    accent: "green",
     title: "Managed Hiring",
     desc: "End-to-end recruitment delivery for employers. Pay for successful hires under agreed commercial terms.",
     href: "/pay-per-hire",
@@ -58,6 +63,7 @@ const services = [
   },
   {
     icon: Layers,
+    accent: "blue",
     title: "Hiring Platform",
     desc: "Subscription-based access to job posting, candidate discovery, hiring pipelines and recruiter tools.",
     href: "/pricing",
@@ -65,6 +71,7 @@ const services = [
   },
   {
     icon: Bot,
+    accent: "yellow",
     title: "AI Hiring Co-Pilot",
     desc: "Advanced screening, matching and workflow automation to support internal recruitment teams.",
     href: "/ai-hiring-copilot",
@@ -101,29 +108,24 @@ const leadership = [
 
 const sectionClass = "relative mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16";
 const headingClass = "text-[clamp(1.5rem,3vw,2.25rem)] font-bold leading-[1.2] tracking-tight text-white";
-const cardClass = "rounded-2xl border border-slate-700/80 bg-slate-900/50 p-5 sm:p-6";
+const cardClass = `${styles.card} rounded-2xl p-5 sm:p-6`;
 const primaryButtonClass =
-  "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0066FC] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300 sm:w-auto";
+  `${styles.primaryButton} inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300 sm:w-auto`;
 const secondaryButtonClass =
-  "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-900/70 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300 sm:w-auto";
+  `${styles.secondaryButton} inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-6 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300 sm:w-auto`;
 
 export default function AboutPage() {
   return (
     <MarketingShell>
-      <div className="relative overflow-hidden bg-[#01050b] text-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-48 left-1/2 h-[480px] w-full max-w-[900px] -translate-x-1/2 rounded-full bg-blue-600/10 blur-3xl"
-        />
-
-        <section className="relative mx-auto max-w-6xl px-5 pb-12 pt-8 text-center sm:px-8 sm:pb-16 sm:pt-12">
-          <p className="mb-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wide text-blue-300">
+      <AboutExperience className={styles.experience}>
+        <section data-interactive-hero="true" className={`${styles.hero} relative mx-auto max-w-6xl px-5 pb-12 pt-8 text-center sm:px-8 sm:pb-16 sm:pt-12`}>
+          <p className={`${styles.heroLabel} mb-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wide`}>
             <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
             Global autonomous Hiring Operating System
           </p>
           <h1 className="mx-auto max-w-5xl text-[clamp(2rem,4vw,3.25rem)] font-extrabold leading-[1.12] tracking-tight">
             Not another job portal.
-            <span className="mt-2 block text-luxury-gradient">The operating system for modern hiring.</span>
+            <span className={`${styles.heroTitle} mt-2 block`}>The operating system for modern hiring.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-slate-300 sm:text-lg">
             HireGo AI brings recruitment into one connected workflow: sourcing, video resumes, screening,
@@ -138,10 +140,10 @@ export default function AboutPage() {
               Discover Managed Hiring
             </Link>
           </div>
-          <div className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-slate-800 pt-5 text-sm text-slate-300">
-            <span className="flex items-center gap-2"><Layers className="h-4 w-4 text-blue-400" aria-hidden="true" /> Connected workflows</span>
-            <span className="flex items-center gap-2"><Clock className="h-4 w-4 text-blue-400" aria-hidden="true" /> Less manual coordination</span>
-            <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" /> Human hiring decisions</span>
+          <div className="mx-auto mt-9 flex max-w-4xl flex-wrap items-center justify-center gap-3 pt-2 text-sm">
+            <span data-accent="blue" className={`${styles.trustItem} flex items-center gap-3`}><span className={`${styles.iconTile} ${styles.smallIcon}`} aria-hidden="true"><Layers /></span> Connected workflows</span>
+            <span data-accent="yellow" className={`${styles.trustItem} flex items-center gap-3`}><span className={`${styles.iconTile} ${styles.smallIcon}`} aria-hidden="true"><Clock /></span> Less manual coordination</span>
+            <span data-accent="green" className={`${styles.trustItem} flex items-center gap-3`}><span className={`${styles.iconTile} ${styles.smallIcon}`} aria-hidden="true"><ShieldCheck /></span> Human hiring decisions</span>
           </div>
         </section>
 
@@ -160,16 +162,19 @@ export default function AboutPage() {
                 one part of that system, not its whole purpose.
               </p>
             </div>
-            <div className="grid gap-3 rounded-2xl border border-slate-700/80 bg-slate-950/60 p-5 sm:p-6">
-              <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
-                <h3 className="text-lg font-semibold text-slate-200">Fragmented recruitment</h3>
+            <div className={`${styles.comparisonPanel} grid gap-4 rounded-2xl p-4 sm:p-5`}>
+              <div data-tilt-card="true" data-accent="red" className={`${styles.card} rounded-xl p-4`}>
+                <h3 className="flex items-center gap-3 text-lg font-semibold text-white">
+                  <span className={`${styles.iconTile} ${styles.smallIcon}`} aria-hidden="true"><Layers /></span>
+                  Fragmented recruitment
+                </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-300">
                   Separate job boards, screening tools, assessment platforms and scheduling apps.
                 </p>
               </div>
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4">
-                <h3 className="flex items-center gap-2 text-lg font-semibold text-emerald-300">
-                  <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" /> HireGo Hiring OS
+              <div data-tilt-card="true" data-accent="green" className={`${styles.card} rounded-xl p-4`}>
+                <h3 className="flex items-center gap-3 text-lg font-semibold text-white">
+                  <span className={`${styles.iconTile} ${styles.smallIcon}`} aria-hidden="true"><CheckCircle2 /></span> HireGo Hiring OS
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-200">
                   A connected candidate pipeline with AI-assisted screening, evidence, recommendations
@@ -190,19 +195,19 @@ export default function AboutPage() {
           </div>
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {workflow.map(({ icon: Icon, title, desc }, index) => (
-              <li key={title} className={cardClass}>
-                <div className="mb-4 flex items-center justify-between">
-                  <Icon className="h-6 w-6 text-blue-300" aria-hidden="true" />
-                  <span className="text-sm font-medium text-slate-300">Step {index + 1}</span>
+              <li key={title} data-tilt-card="true" data-accent={brandAccents[index]} className={cardClass}>
+                <div className="mb-5 flex items-center justify-between gap-3">
+                  <span className={styles.iconTile} aria-hidden="true"><Icon /></span>
+                  <span className={`${styles.stepLabel} text-xs font-medium`}>Step {index + 1}</span>
                 </div>
                 <h3 className="text-lg font-semibold text-white">{title}</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-slate-300">{desc}</p>
               </li>
             ))}
           </ol>
-          <div className="mt-5 rounded-xl border border-blue-500/25 bg-blue-950/30 p-5">
-            <div className="flex items-start gap-3">
-              <Bot className="mt-0.5 h-6 w-6 shrink-0 text-blue-300" aria-hidden="true" />
+          <div data-tilt-card="true" data-accent="blue" className={`${styles.card} mt-5 rounded-xl p-5`}>
+            <div className="flex flex-col items-start gap-4 sm:flex-row">
+              <span className={styles.iconTile} aria-hidden="true"><Bot /></span>
               <div>
                 <h3 className="text-lg font-semibold">Specialized AI agents, one coordinated workflow</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-slate-300">
@@ -223,9 +228,9 @@ export default function AboutPage() {
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
-            {services.map(({ icon: Icon, title, desc, href, action }) => (
-              <article key={title} className={`${cardClass} flex flex-col`}>
-                <Icon className="mb-4 h-7 w-7 text-blue-300" aria-hidden="true" />
+            {services.map(({ icon: Icon, accent, title, desc, href, action }) => (
+              <article key={title} data-tilt-card="true" data-accent={accent} className={`${cardClass} flex flex-col`}>
+                <span className={`${styles.iconTile} mb-5`} aria-hidden="true"><Icon /></span>
                 <h3 className="text-xl font-semibold">{title}</h3>
                 <p className="mt-3 flex-1 text-[15px] leading-relaxed text-slate-300">{desc}</p>
                 <Link href={href} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-300 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300">
@@ -248,16 +253,16 @@ export default function AboutPage() {
                 leaders, HireGo AI is designed for different hiring needs — not just software engineers.
               </p>
               <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {industries.map((industry) => (
-                  <li key={industry} className="flex items-start gap-2 text-[15px] text-slate-200">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                {industries.map((industry, index) => (
+                  <li key={industry} data-accent={brandAccents[index % brandAccents.length]} className="flex items-start gap-2 text-[15px] text-slate-200">
+                    <CheckCircle2 className={`${styles.industryIcon} mt-0.5 h-4 w-4 shrink-0`} aria-hidden="true" />
                     {industry}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className={cardClass}>
-              <Globe className="mb-4 h-7 w-7 text-blue-300" aria-hidden="true" />
+            <div data-tilt-card="true" data-accent="blue" className={cardClass}>
+              <span className={`${styles.iconTile} mb-5`} aria-hidden="true"><Globe /></span>
               <h2 className="text-2xl font-bold tracking-tight">A global vision</h2>
               <p className="mt-3 text-[15px] leading-relaxed text-slate-300">
                 We are building for a worldwide market, starting in India and exploring international
@@ -265,8 +270,8 @@ export default function AboutPage() {
               </p>
               <h3 className="mt-5 text-sm font-semibold text-slate-200">Target markets</h3>
               <ul className="mt-3 flex flex-wrap gap-2">
-                {targetMarkets.map((market) => (
-                  <li key={market} className="rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-200">{market}</li>
+                {targetMarkets.map((market, index) => (
+                  <li key={market} data-accent={brandAccents[index % brandAccents.length]} className={`${styles.marketChip} rounded-lg border px-3 py-2 text-sm`}>{market}</li>
                 ))}
               </ul>
               <p className="mt-4 text-sm leading-relaxed text-slate-400">
@@ -285,8 +290,8 @@ export default function AboutPage() {
                 evidence and coordination while keeping selection and hiring authority with employers.
               </p>
             </div>
-            <div className={cardClass}>
-              <ShieldCheck className="mb-3 h-7 w-7 text-emerald-400" aria-hidden="true" />
+            <div data-tilt-card="true" data-accent="green" className={cardClass}>
+              <span className={`${styles.iconTile} mb-5`} aria-hidden="true"><ShieldCheck /></span>
               <h3 className="text-lg font-semibold">Candidate information and access</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-slate-300">
                 Our privacy approach covers candidate profiles, video resumes, assessments, interviews
@@ -305,18 +310,21 @@ export default function AboutPage() {
             Built by people with experience in recruitment and business operations.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {leadership.map((person) => (
-              <article key={person.name} className={cardClass}>
-                <h3 className="text-xl font-semibold text-white">{person.name}</h3>
-                <p className="mt-1 text-sm font-medium text-blue-300">{person.role}</p>
-                <p className="mt-2 text-[15px] text-slate-300">{person.detail}</p>
+            {leadership.map((person, index) => (
+              <article key={person.name} data-tilt-card="true" data-accent={index === 0 ? "blue" : "red"} className={`${cardClass} flex items-start gap-4`}>
+                <span className={styles.iconTile} aria-hidden="true">{index === 0 ? <Users /> : <Building2 />}</span>
+                <div>
+                  <h3 className="text-xl font-semibold text-white">{person.name}</h3>
+                  <p className={`${styles.accentText} mt-1 text-sm font-medium`}>{person.role}</p>
+                  <p className="mt-2 text-[15px] text-slate-300">{person.detail}</p>
+                </div>
               </article>
             ))}
           </div>
         </section>
 
         <section className="relative mx-auto max-w-6xl px-5 pb-14 sm:px-8 sm:pb-20">
-          <div className="rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/45 to-slate-950 p-6 text-center sm:p-10">
+          <div data-accent="blue" data-tilt-card="true" className={`${styles.cta} rounded-2xl p-6 text-center sm:p-10`}>
             <h2 className={headingClass}>Let’s build your next hiring pipeline.</h2>
             <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-slate-300">
               Tell us which roles you need to fill and explore the right combination of managed hiring,
@@ -354,7 +362,7 @@ export default function AboutPage() {
             ]),
           }}
         />
-      </div>
+      </AboutExperience>
     </MarketingShell>
   );
 }
