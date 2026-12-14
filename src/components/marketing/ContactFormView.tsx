@@ -1,24 +1,20 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Sparkles,
   Clock,
   ShieldCheck,
-  CheckCircle2,
   ArrowRight,
   PhoneCall,
   Mail,
-  Building2,
   MapPin,
   Calendar,
   DollarSign,
   Send,
   Check,
-  MessageSquare,
-  Briefcase,
   Zap,
 } from "lucide-react";
 import { PUBLIC_BUSINESS_DETAILS } from "@/lib/publicBusinessDetails";
@@ -66,7 +62,7 @@ export default function ContactFormView() {
   const topicParam = searchParams.get("topic") || "general";
 
   const [selectedTopic, setSelectedTopic] = useState<string>(
-    TOPIC_PRESETS[topicParam] ? topicParam : "flat-charge-hiring"
+    Object.prototype.hasOwnProperty.call(TOPIC_PRESETS, topicParam) ? topicParam : "general"
   );
 
   const [fullName, setFullName] = useState("");
@@ -78,24 +74,61 @@ export default function ContactFormView() {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [reference, setReference] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const requestRef = useRef<{ key: string; payload: string } | null>(null);
 
   useEffect(() => {
-    if (topicParam && TOPIC_PRESETS[topicParam]) {
+    if (Object.prototype.hasOwnProperty.call(TOPIC_PRESETS, topicParam)) {
       setSelectedTopic(topicParam);
     }
   }, [topicParam]);
 
   const activeTopicInfo = TOPIC_PRESETS[selectedTopic] || TOPIC_PRESETS.general;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const isManagedTopic = !["general", "software-plans"].includes(selectedTopic);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
-    // Simulate instantaneous Apple-smooth dispatch
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setSubmitError("");
+    const payload = { topic: selectedTopic, fullName, workEmail, companyName, phoneNumber, roleTitle, timeline, message };
+    const serialized = JSON.stringify(payload);
+    try {
+      const requestKey = requestRef.current?.payload === serialized ? requestRef.current.key : crypto.randomUUID();
+      requestRef.current = { key: requestKey, payload: serialized };
+      const response = await fetch("/api/public/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, requestId: requestKey }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success || typeof result.reference !== "string") {
+        throw new Error(result.error || "Unable to submit your inquiry. Please retry or email our talent desk.");
+      }
+      setReference(result.reference);
       setSubmitted(true);
-    }, 700);
+      requestRef.current = null;
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "Unable to submit your inquiry. Please retry.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  function startAnotherInquiry() {
+    setFullName("");
+    setWorkEmail("");
+    setCompanyName("");
+    setPhoneNumber("");
+    setRoleTitle("");
+    setTimeline("immediate");
+    setMessage("");
+    setReference("");
+    setSubmitError("");
+    setSubmitted(false);
+  }
 
   return (
     <div className="relative overflow-hidden bg-[#01050b] text-white py-8 sm:py-12">
@@ -116,7 +149,7 @@ export default function ContactFormView() {
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Schedule a 15-minute consultation with our talent leadership or share your hiring requirement. Job-ready shortlists ready in minutes.
+            Request a 15-minute consultation with our talent team or share your hiring requirement.
           </p>
         </div>
 
@@ -131,7 +164,7 @@ export default function ContactFormView() {
                   <Sparkles className="h-3 w-3" />
                   {activeTopicInfo.badge}
                 </span>
-                <span className="text-[10px] font-mono text-emerald-400">● Available Now</span>
+                
               </div>
 
               <h3 className="text-base font-bold text-white mb-1">
@@ -141,8 +174,8 @@ export default function ContactFormView() {
                 {activeTopicInfo.desc}
               </p>
 
-              {/* Guarantees List */}
-              <div className="mt-4 pt-3 border-t border-white/10 space-y-2 text-xs text-slate-300">
+              {/* Managed hiring terms only apply to managed services. */}
+              {isManagedTopic && <div className="mt-4 pt-3 border-t border-white/10 space-y-2 text-xs text-slate-300">
                 <div className="flex items-center gap-2">
                   <Zap className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                   <span><strong>Turnaround:</strong> Calibrated dossiers in minutes</span>
@@ -157,9 +190,9 @@ export default function ContactFormView() {
                 </div>
                 <div className="flex items-center gap-2">
                   <DollarSign className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                  <span><strong>Zero Risk:</strong> 100% strictly pay on joining</span>
+                  <span><strong>Zero Upfront:</strong> Pay on candidate joining</span>
                 </div>
-              </div>
+              </div>}
             </div>
 
             {/* Notion-Style Quick Contact Cards */}
@@ -222,7 +255,7 @@ export default function ContactFormView() {
             <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/20 px-4 py-2.5 flex items-center justify-between text-xs text-emerald-300">
               <span className="flex items-center gap-1.5 font-medium">
                 <Clock className="h-3.5 w-3.5 text-emerald-400" />
-                Response SLA: Under 15 Minutes
+                Talent desk business hours
               </span>
               <span className="font-mono text-[10px] text-slate-400">9 AM – 9 PM IST</span>
             </div>
@@ -239,22 +272,21 @@ export default function ContactFormView() {
                   </div>
 
                   <h3 className="text-xl sm:text-2xl font-extrabold text-white">
-                    Consultation Request Confirmed.
+                    Inquiry Received
                   </h3>
 
                   <p className="max-w-md mx-auto text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    Thank you, <strong className="text-white">{fullName || "there"}</strong>! Our senior talent leadership team has received your request regarding the <strong className="text-cyan-300">{activeTopicInfo.label}</strong>.
+                    Thank you, <strong className="text-white">{fullName || "there"}</strong>! Your inquiry has been saved regarding the <strong className="text-cyan-300">{activeTopicInfo.label}</strong>.
                   </p>
 
                   <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-slate-300 max-w-md mx-auto text-left space-y-1.5">
-                    <div>✓ <strong>Dedicated Partner Assigned:</strong> Reviewing role criteria</div>
-                    <div>✓ <strong>Response SLA:</strong> We will reach out at <span className="text-cyan-300">{workEmail}</span> within 15 minutes</div>
-                    <div>✓ <strong>Meeting Calendar Link:</strong> Check your inbox for direct calendar invites</div>
+                    <div><strong>Reference:</strong> <span className="break-all text-cyan-300">{reference}</span></div>
+                    <div>Our team can review your inquiry and contact you at <span className="text-cyan-300">{workEmail}</span>.</div>
                   </div>
 
                   <div className="pt-4 flex flex-wrap justify-center gap-3">
                     <button
-                      onClick={() => setSubmitted(false)}
+                      onClick={startAnotherInquiry}
                       className="rounded-xl border border-white/15 px-5 py-2.5 text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition"
                     >
                       Submit Another Requirement
@@ -269,7 +301,8 @@ export default function ContactFormView() {
                 </div>
               ) : (
                 /* The Apple / Notion Interactive Form */
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit}>
+                  <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
                   <div>
                     <h2 className="text-lg font-bold text-white mb-1">
                       Start Your Hiring Consultation
@@ -285,12 +318,13 @@ export default function ContactFormView() {
                       Select Topic / Plan Model:
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {Object.entries(TOPIC_PRESETS).slice(0, 6).map(([key, item]) => {
+                      {Object.entries(TOPIC_PRESETS).map(([key, item]) => {
                         const isSelected = selectedTopic === key;
                         return (
                           <button
                             type="button"
                             key={key}
+                            aria-pressed={isSelected}
                             onClick={() => setSelectedTopic(key)}
                             className={`p-2.5 rounded-xl border text-left transition-all ${
                               isSelected
@@ -301,7 +335,7 @@ export default function ContactFormView() {
                             <span className="text-[10px] font-mono text-cyan-400 block font-semibold">
                               {item.badge}
                             </span>
-                            <span className="text-xs font-bold block truncate mt-0.5">
+                            <span className="text-xs font-bold block mt-0.5 break-words">
                               {item.label}
                             </span>
                           </button>
@@ -313,12 +347,14 @@ export default function ContactFormView() {
                   {/* Inputs Grid: Name & Email */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <div>
-                      <label className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
+                      <label htmlFor="contact-full-name" className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
                         Full Name *
                       </label>
                       <input
                         type="text"
                         required
+                        id="contact-full-name"
+                        maxLength={120}
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="e.g. Rahul Sharma"
@@ -327,12 +363,14 @@ export default function ContactFormView() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
+                      <label htmlFor="contact-email" className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
                         Work Email *
                       </label>
                       <input
                         type="email"
                         required
+                        id="contact-email"
+                        maxLength={254}
                         value={workEmail}
                         onChange={(e) => setWorkEmail(e.target.value)}
                         placeholder="rahul@company.com"
@@ -344,12 +382,14 @@ export default function ContactFormView() {
                   {/* Inputs Grid: Company & Phone */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
+                      <label htmlFor="contact-company" className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
                         Company Name *
                       </label>
                       <input
                         type="text"
                         required
+                        id="contact-company"
+                        maxLength={180}
                         value={companyName}
                         onChange={(e) => setCompanyName(e.target.value)}
                         placeholder="e.g. Acme Tech"
@@ -358,11 +398,13 @@ export default function ContactFormView() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
+                      <label htmlFor="contact-phone" className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
                         Phone / WhatsApp (Optional)
                       </label>
                       <input
                         type="tel"
+                        id="contact-phone"
+                        maxLength={60}
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
                         placeholder="+91 98765 43210"
@@ -373,13 +415,15 @@ export default function ContactFormView() {
 
                   {/* Role & Requirements to Hire */}
                   <div>
-                    <label className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
-                      Roles to Hire / Tech Stack *
+                    <label htmlFor="contact-role" className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
+                      {isManagedTopic ? "Roles to Hire / Tech Stack *" : "Hiring Requirement or Inquiry *"}
                     </label>
                     <input
                       type="text"
                       required
-                      value={roleTitle}
+                      id="contact-role"
+                        maxLength={300}
+                        value={roleTitle}
                       onChange={(e) => setRoleTitle(e.target.value)}
                       placeholder="e.g. 2x Senior Go Backend Developers, 1x Staff Architect"
                       className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:bg-white/[0.06] focus:outline-none focus:ring-1 focus:ring-cyan-400/30 transition-all"
@@ -395,11 +439,12 @@ export default function ContactFormView() {
                       {[
                         { id: "immediate", label: "Immediate (1–2 weeks)" },
                         { id: "30days", label: "Within 30 Days" },
-                        { id: "exploring", label: "Planning / Q1 Pipeline" },
+                        { id: "exploring", label: "Planning / Exploring" },
                       ].map((t) => (
                         <button
                           type="button"
                           key={t.id}
+                          aria-pressed={timeline === t.id}
                           onClick={() => setTimeline(t.id)}
                           className={`py-2 px-2.5 rounded-lg border text-center text-[11px] font-semibold transition-all ${
                             timeline === t.id
@@ -415,18 +460,21 @@ export default function ContactFormView() {
 
                   {/* Notes / Message */}
                   <div>
-                    <label className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
+                    <label htmlFor="contact-message" className="text-[11px] font-mono uppercase tracking-wider text-slate-300 block mb-1">
                       Special Requirements or Context (Optional)
                     </label>
                     <textarea
                       rows={2}
-                      value={message}
+                      id="contact-message"
+                        maxLength={3000}
+                        value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Share salary budget, experience level, remote/hybrid preference, or questions about the Flat Fix Charge plan..."
+                      placeholder="Share hiring needs, salary budget, experience level, or questions about your selected plan."
                       className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:bg-white/[0.06] focus:outline-none focus:ring-1 focus:ring-cyan-400/30 transition-all resize-none"
                     />
                   </div>
 
+                  {submitError && <div role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{submitError}</div>}
                   {/* Submit Button */}
                   <div className="pt-2">
                     <button
@@ -446,8 +494,9 @@ export default function ContactFormView() {
                   </div>
 
                   <div className="text-center text-[10px] text-slate-400 font-mono pt-1">
-                    🔒 Zero upfront fees · Strictly pay on candidate joining date · Net-30 terms
+                    {isManagedTopic ? "Zero upfront fees · Pay on candidate joining date" : "Our team will use your details to respond to your inquiry."}
                   </div>
+                  </fieldset>
                 </form>
               )}
             </div>

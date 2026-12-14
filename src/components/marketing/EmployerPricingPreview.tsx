@@ -7,87 +7,34 @@ import styles from "./EmployerPricingPreview.module.css";
 
 type PricingTab = "subscriptions" | "managed";
 
-const DEFAULT_PLANS = [
-  {
-    id: "plan-bootstrapped",
-    name: "Free Trial",
-    description: "Experience HireGo with three job posts.",
-    price: 0,
-    currency: "INR",
-    jobPostsQuota: 3,
-    jobValidityDays: 7,
-    marketingBenefits: [
-      "3 job posts (7-day validity)",
-      "AI JD generation & matching score",
-      "Applicant dashboard & assessment suite",
-      "Virtual interview & proctoring report",
-    ],
-    firstTimeOnly: true,
-    copilotIncluded: false,
-    copilotJobLimit: 0,
-    isFeatured: false,
-    badgeText: "First-time users",
-    displayOrder: 10,
-  },
-  {
-    id: "plan-hypergrowth",
-    name: "Hire One",
-    description: "Package for one immediate hiring requirement.",
-    price: 299,
-    currency: "INR",
-    jobPostsQuota: 1,
-    jobValidityDays: 7,
-    marketingBenefits: [
-      "1 job post (7-day validity)",
-      "AI matching & candidate scoring",
-      "Role assessments & interview suite",
-      "Proctoring integrity evidence report",
-    ],
-    firstTimeOnly: false,
-    copilotIncluded: false,
-    copilotJobLimit: 0,
-    isFeatured: false,
-    badgeText: "Quick hire",
-    displayOrder: 20,
-  },
-  {
-    id: "plan-enterprise",
-    name: "Hiring Desk",
-    description: "Volume hiring for expanding engineering teams.",
-    price: 1999,
-    currency: "INR",
-    jobPostsQuota: 10,
-    jobValidityDays: 30,
-    marketingBenefits: [
-      "10 job posts (30-day validity)",
-      "Automated sourcing & pre-screening",
-      "Coding sandbox & MCQ evaluations",
-      "Calendar coordination & team dashboard",
-    ],
-    firstTimeOnly: false,
-    copilotIncluded: false,
-    copilotJobLimit: 0,
-    isFeatured: true,
-    badgeText: "Most Popular",
-    displayOrder: 30,
-  },
-];
-
-const DEFAULT_COPILOT = {
-  enabled: true,
-  title: "Add HireGo AI Co-Pilot",
-  badgeText: "AI Automation Add-On",
-  description: "Execute sourcing, video pre-screening, and calendar dispatch autonomously.",
-  addonPrice: 4999,
-  currency: "INR",
-  billingUnit: "per active role / mo",
-  benefits: [
-    "Autonomous candidate discovery across tech pools",
-    "Automated video resume pre-screening & analysis",
-    "Anti-cheat proctored coding assessments",
-    "Zero-clash multi-calendar interview orchestration",
-  ],
+type SubscriptionPlan = {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  currency: string;
+  jobPostsQuota: number;
+  jobValidityDays: number;
+  marketingBenefits: string[];
+  firstTimeOnly: boolean;
+  copilotIncluded: boolean;
+  copilotJobLimit: number;
+  isFeatured: boolean;
+  badgeText: string | null;
 };
+
+type CopilotConfig = {
+  enabled: boolean;
+  addonPrice: number;
+  currency: string;
+  addonJobLimit: number;
+  title: string;
+  description: string;
+  badgeText?: string | null;
+  benefits: string[];
+};
+
+type PricingData = { plans: SubscriptionPlan[]; copilotConfig: CopilotConfig | null };
 
 const MANAGED_PLANS = [
   {
@@ -229,24 +176,28 @@ const cardEffects = {
 
 export default function EmployerPricingPreview({ defaultTab = "managed", hideTabs = false }: { defaultTab?: PricingTab; hideTabs?: boolean } = {}) {
   const [tab, setTab] = useState<PricingTab>(defaultTab);
-  const [data, setData] = useState<any>({ plans: DEFAULT_PLANS, copilotConfig: DEFAULT_COPILOT });
+  const [data, setData] = useState<PricingData | null>(null);
+  const [pricingError, setPricingError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.hash.includes("subscriptions")) {
       setTab("subscriptions");
     }
 
+    let active = true;
+    setPricingError(false);
     fetch("/api/public/employer-pricing", { cache: "no-store" })
       .then(async (response) => {
         const body = await response.json();
-        if (response.ok && body.success && body.plans && body.plans.length > 0) {
-          setData(body);
-        }
+        if (!response.ok || !body.success || !Array.isArray(body.plans)) throw new Error("Pricing unavailable");
+        if (active) setData(body);
       })
       .catch(() => {
-        // Fallback already pre-set to DEFAULT_PLANS
+        if (active) setPricingError(true);
       });
-  }, []);
+    return () => { active = false; };
+  }, [retryCount]);
 
   const money = (amount: number, currency: string) =>
     new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
@@ -352,14 +303,19 @@ export default function EmployerPricingPreview({ defaultTab = "managed", hideTab
       {tab === "subscriptions" && (
         <section className="space-y-5" aria-label="Self-Serve Subscription plans">
           <h2 className="sr-only">Self-Serve Subscription plans</h2>
+          <div className={styles.subscriptionIntro}>
+            <div><h3>Choose your self-serve hiring package</h3><p>Post jobs, review applicants and run your own hiring process with HireGo AI.</p></div>
+            <span><ShieldCheck size={17} aria-hidden="true" /> Exact rates and benefits from the live plan catalogue</span>
+          </div>
+          {pricingError ? <div role="alert" className={styles.workflow}>Subscription pricing is temporarily unavailable. <button type="button" className={styles.workflowLink} onClick={() => setRetryCount((count) => count + 1)}>Retry</button></div> : !data ? <p role="status" className={styles.workflow}>Loading current subscription plans…</p> : data.plans.length === 0 ? <p className={styles.workflow}>No self-serve plans are currently available.</p> : null}
           <div className={styles.subscriptionGrid}>
-            {data.plans.map((plan: any, index: number) => (
-              <article key={plan.id} className={styles.planCard} data-tone={plan.isFeatured ? "blue" : SUBSCRIPTION_TONES[index % SUBSCRIPTION_TONES.length]} data-featured={plan.isFeatured ? "true" : undefined} {...cardEffects}>
+            {!pricingError && data?.plans.map((plan, index) => (
+              <article key={plan.id} className={styles.planCard} data-tone={plan.isFeatured ? "yellow" : SUBSCRIPTION_TONES[index % SUBSCRIPTION_TONES.length]} data-featured={plan.isFeatured ? "true" : undefined} {...cardEffects}>
                 <div className={styles.cardTop}>
-                  <span className={styles.iconTile} aria-hidden="true"><Briefcase /></span>
+                  <span className={styles.iconTile} aria-hidden="true">{plan.firstTimeOnly ? <Sparkles /> : plan.isFeatured ? <Users /> : <Briefcase />}</span>
                   <div className={styles.badges}>
                     {plan.badgeText && <span className={styles.badge}>{plan.badgeText}</span>}
-                    <span className={styles.meta}>{plan.jobValidityDays} days validity</span>
+                    <span className={styles.meta}>{plan.firstTimeOnly ? "First-time employers only" : `${plan.jobValidityDays} days per job`}</span>
                   </div>
                 </div>
                 <header className={styles.cardHeader}>
@@ -370,26 +326,27 @@ export default function EmployerPricingPreview({ defaultTab = "managed", hideTab
                   <div className={styles.priceMain}>
                     <span className={styles.priceValue}>{money(plan.price, plan.currency)}</span>
                   </div>
-                  <p className={styles.priceNote}>{plan.jobPostsQuota} Job Post{plan.jobPostsQuota === 1 ? "" : "s"}</p>
+                  <p className={styles.priceNote}>{plan.jobPostsQuota} job post{plan.jobPostsQuota === 1 ? "" : "s"} · {plan.jobValidityDays}-day validity per job</p>
                 </div>
+                <h4 className={styles.featureHeading}>Included features</h4>
                 <ul className={styles.features}>
-                  {(plan.marketingBenefits || []).slice(0, 4).map((benefit: string) => (
-                    <li key={benefit}><CheckCircle2 size={15} aria-hidden="true" /><span>{benefit}</span></li>
+                  {(plan.marketingBenefits || []).map((benefit, benefitIndex) => (
+                    <li key={`${benefitIndex}-${benefit}`}><CheckCircle2 size={15} aria-hidden="true" /><span>{benefit}</span></li>
                   ))}
                 </ul>
                 <div className={styles.cardFooter}>
                   <Link href={`/register/employer?plan=${encodeURIComponent(plan.id)}`} className={styles.action}>
-                    Get Started <ArrowRight size={16} aria-hidden="true" />
+                    {plan.firstTimeOnly && plan.price === 0 ? "Start Free Trial" : "Create Employer Account"} <ArrowRight size={16} aria-hidden="true" />
                   </Link>
                   <Link href={`/employer/subscriptions?planId=${encodeURIComponent(plan.id)}`} className={styles.termsLink}>
-                    Existing employer? Subscribe →
+                    Existing employer? View plans →
                   </Link>
                 </div>
               </article>
             ))}
           </div>
 
-          {data.copilotConfig && data.copilotConfig.enabled && (
+          {!pricingError && data?.copilotConfig && data.copilotConfig.enabled && (
             <div className={styles.planCard} data-tone="blue" {...cardEffects}>
               <div className={styles.addon}>
                 <div className={styles.addonCopy}>
@@ -399,10 +356,11 @@ export default function EmployerPricingPreview({ defaultTab = "managed", hideTab
                   </div>
                   <h3 className="text-lg font-bold text-white">{data.copilotConfig.title || "Add HireGo AI Co-Pilot"}</h3>
                   <p className={styles.description}>{data.copilotConfig.description}</p>
+                  <ul className={styles.features}>{data.copilotConfig.benefits.map((benefit, index) => <li key={`${index}-${benefit}`}><CheckCircle2 size={15} aria-hidden="true" /><span>{benefit}</span></li>)}</ul>
                 </div>
                 <div className={styles.addonPrice}>
                   <div className={styles.priceValue}>{money(data.copilotConfig.addonPrice, data.copilotConfig.currency)}</div>
-                  <div className={styles.priceNote}>{data.copilotConfig.billingUnit}</div>
+                  <div className={styles.priceNote}>{data.copilotConfig.addonJobLimit} role{data.copilotConfig.addonJobLimit === 1 ? "" : "s"}</div>
                   <Link href="/ai-hiring-copilot" className={`${styles.action} mt-3`}>
                     Add Co-Pilot <ArrowRight size={16} aria-hidden="true" />
                   </Link>

@@ -69,3 +69,28 @@ test("skipping candidate onboarding steps does not clear persisted qualification
     assert.match(source, new RegExp(`markStepComplete\\(${expectedStep}\\);\\s*router\\.push\\("\\/onboarding\\/${nextRoute}"\\)`));
   }
 });
+
+
+test("public consultation requests persist before email and never simulate success", () => {
+  const form = read("../components/marketing/ContactFormView.tsx");
+  const route = read("../app/api/public/contact/route.ts");
+  const admin = read("../app/api/admin/contact-inquiries/route.ts");
+  const normal = read("../app/api/notifications/route.ts");
+  assert.match(form, /fetch\("\/api\/public\/contact"/);
+  assert.doesNotMatch(form, /setTimeout/);
+  assert.match(form, /!response.ok \|\| !result.success/);
+  assert.ok(route.indexOf("prisma.notification.createMany") < route.indexOf("await sendEmail"));
+  assert.match(route, /to: "rahul@hiregoai.com"/);
+  assert.match(route, /skipDuplicates: true/);
+  assert.match(route, /readValidatedJson\(request, contactInquirySchema/);
+  assert.match(admin, /requireAdminSession\(request\)/);
+  assert.match(admin, /userId: admin.id/);
+  assert.match(normal, /notIn: \[\.\.\.CONTACT_INQUIRY_TYPES\]/);
+});
+
+test("self-serve pricing uses the live catalogue and displays all configured benefits", () => {
+  const pricing = read("../components/marketing/EmployerPricingPreview.tsx");
+  assert.match(pricing, /fetch\("\/api\/public\/employer-pricing"/);
+  assert.doesNotMatch(pricing, /DEFAULT_PLANS|DEFAULT_COPILOT|slice\(0, 4\)/);
+  assert.match(pricing, /\(plan.marketingBenefits \|\| \[\]\)\.map/);
+});
