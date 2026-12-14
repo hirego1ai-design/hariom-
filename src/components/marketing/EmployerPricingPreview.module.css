@@ -639,3 +639,47 @@
     display: none;
   }
 }
+
+
+.subscriptionIntro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 17px 20px;
+  border: 1px solid rgba(120, 184, 255, .20);
+  border-radius: 16px;
+  background: linear-gradient(110deg, #0e2442, #091220);
+}
+.subscriptionIntro h3 {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.subscriptionIntro p {
+  color: var(--muted);
+  margin-top: 5px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.subscriptionIntro > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #a8d6ff;
+  font-size: 12px;
+  font-weight: 650;
+}
+.subscriptionIntro > span svg { flex-shrink: 0; }
+.featureHeading {
+  margin-top: 18px;
+  color: var(--light);
+  font-size: 13px;
+  font-weight: 750;
+}
+.featureHeading + .features { margin-top: 10px; }
+@container (min-width: 565px) {
+  .subscriptionGrid .cardHeader { min-height: 88px; }
+}

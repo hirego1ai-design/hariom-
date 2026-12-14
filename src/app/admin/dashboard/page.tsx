@@ -20,6 +20,7 @@ const sections = [
     title: "Managed Hiring",
     description: "Operate end-to-end hiring requests, pipelines, agreements, and fulfilment.",
     items: [
+      ["Website Inquiries", "/admin/contact-inquiries", "mail"],
       ["Hiring Requests", "/admin/managed-hiring/requests", "assignment"],
       ["Hiring Pipeline", "/admin/managed-hiring/pipeline", "account_tree"],
       ["Operations", "/admin/managed-hiring/operations", "business_center"],
