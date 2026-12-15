@@ -31,10 +31,11 @@ Use Node.js 20 or newer and npm; the enforced offline coverage command requires 
 npm ci
 npm run test:offline
 npm run test:offline:coverage
+npm run audit:env
 ```
 
 The offline entry point runs real RBAC, test-environment safety, knowledge-screening
-policy, assessment-validation, referral fraud policy and structured-log tests without a live database or external API.
+policy, assessment-validation, referral fraud policy, structured-log, and environment contract tests without a live database or external API.
 The coverage gate requires at least 90% lines, 80% branches and 90% functions across the five explicitly listed domain modules. It measures only this targeted subset, not the entire product.
 The migration-safety regression also needs Bash (run on Linux/macOS or WSL).
 
@@ -88,7 +89,7 @@ not a master code.
   typecheck, lint, audit and production build.
 - `phase5-verification.yml`: Phase 5 verification and authenticated tenant/RBAC
   attack matrix on a disposable database.
-- `security.yml`: production dependency audit, full-history Gitleaks and CodeQL.
+- `security.yml`: production dependency audit, Gitleaks and CodeQL on supported Node 24 action versions, plus an explicit redacted full-history and working-tree scan.
   Never suppress real findings; rotate/revoke exposed credentials before
   considering coordinated history cleanup. For a complete local scan, see [secret response procedure](docs/SECRET_RESPONSE.md).
 

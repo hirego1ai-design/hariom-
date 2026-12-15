@@ -108,7 +108,10 @@ test("Supabase-facing public schema remains protected by RLS", () => {
 
 test("CI continuously scans dependencies, secrets and code", () => {
   const workflow = read(".github/workflows/security.yml");
-  assert.match(workflow, /dependency-review-action@v4/);
-  assert.match(workflow, /gitleaks\/gitleaks-action@v2/);
-  assert.match(workflow, /github\/codeql-action\/analyze@v3/);
+  assert.match(workflow, /dependency-review-action@v5/);
+  assert.match(workflow, /gitleaks\/gitleaks-action@v3/);
+  assert.match(workflow, /github\/codeql-action\/analyze@v4/);
+  assert.match(workflow, /fetch-depth: 0/);
+  assert.match(workflow, /--redact=100 --log-opts="--all --full-history"/);
+  assert.match(workflow, /GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'/);
 });
