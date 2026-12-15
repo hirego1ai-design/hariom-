@@ -30,6 +30,8 @@ import {
   UserFraudProfile,
 } from "@/types/referral";
 import { prisma } from "./prisma";
+import { evaluateReferralRiskEvidence, fraudFactors, mapFraudProfile, validFraudTransitions } from "./referral-fraud-policy";
+import { logReferralDatabaseFailure } from "./referral-operational-log";
 import { ApiError } from "./apiSecurity";
 import { ReferralFraudStatus as DbReferralFraudStatus } from "@prisma/client";
 import { enqueueSecurityAuditEvent } from "./securityAuditOutbox";
@@ -128,7 +130,7 @@ class ReferralDatabaseStore {
       if (isProduction) return null;
     } catch (error: any) {
       if (isProduction) {
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error resolving referral code "${cleanCode}":`, error);
+        logReferralDatabaseFailure("resolve_referral_code", correlationId, error);
         throw new Error(`[${correlationId}] Database unavailable: failed to resolve referral code.`);
       }
     }
@@ -246,7 +248,7 @@ class ReferralDatabaseStore {
     } catch (e: any) {
       if (e.message?.includes("Self-referral")) throw e;
       if (isProduction) {
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error checking self-referral:`, e);
+        logReferralDatabaseFailure("check_self_referral", correlationId, e);
         throw new Error(`[${correlationId}] Database unavailable: failed to verify referral attribution.`);
       }
     }
@@ -313,8 +315,8 @@ class ReferralDatabaseStore {
           updatedAt: dbAttr.updatedAt.toISOString(),
         };
       } catch (e: any) {
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error persisting attribution:`, e);
-        throw new Error(`[${correlationId}] Database error: failed to persist referral attribution in production: ${e?.message}`);
+        logReferralDatabaseFailure("persist_attribution", correlationId, e);
+        throw new Error(`[${correlationId}] Database error: failed to persist referral attribution in production.`);
       }
     }
 
@@ -382,7 +384,7 @@ class ReferralDatabaseStore {
       }
     } catch (error: any) {
       if (isProduction) {
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error reading referral attribution for user ${userId}:`, error);
+        logReferralDatabaseFailure("read_user_attribution", correlationId, error);
         throw new Error(`[${correlationId}] Database unavailable: failed to read referral attribution.`);
       }
     }
@@ -427,7 +429,7 @@ class ReferralDatabaseStore {
       }
     } catch (error: any) {
       if (isProduction) {
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error reading company attribution for company ${companyId}:`, error);
+        logReferralDatabaseFailure("read_company_attribution", correlationId, error);
         throw new Error(`[${correlationId}] Database unavailable: failed to read company referral attribution.`);
       }
     }
@@ -480,7 +482,7 @@ class ReferralDatabaseStore {
         }
       } catch (error: any) {
         if (isProduction) {
-          console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error resolving employer company relationship for user ${params.userId}:`, error);
+          logReferralDatabaseFailure("resolve_company_relationship", correlationId, error);
           throw new Error(`[${correlationId}] Database unavailable: failed to resolve employer company relationship.`);
         }
       }
@@ -557,7 +559,7 @@ class ReferralDatabaseStore {
       }
     } catch (error: any) {
       if (isProduction) {
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error counting rewarded transactions:`, error);
+        logReferralDatabaseFailure("count_rewarded_transactions", correlationId, error);
         throw new Error(`[${correlationId}] Database unavailable: failed to count rewarded transactions.`);
       }
     }
@@ -669,7 +671,7 @@ class ReferralDatabaseStore {
         }
       } catch (e: any) {
         if (isProduction) {
-          console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error checking reward idempotency:`, e);
+          logReferralDatabaseFailure("check_reward_idempotency", correlationId, e);
           throw new Error(`[${correlationId}] Database unavailable: failed to verify transaction idempotency.`);
         }
       }
@@ -751,7 +753,7 @@ class ReferralDatabaseStore {
             id: dbZero.id,
           };
         } catch (e: any) {
-          console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error persisting limit reached reward:`, e);
+          logReferralDatabaseFailure("persist_limit_reached_reward", correlationId, e);
           throw new Error(`[${correlationId}] Database unavailable: failed to record transaction limit.`);
         }
       }
@@ -884,8 +886,8 @@ class ReferralDatabaseStore {
           updatedAt: dbReward.updatedAt.toISOString(),
         };
       } catch (e: any) {
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error creating reward and financial ledger entry:`, e);
-        throw new Error(`[${correlationId}] Database error: failed to persist referral reward and ledger entry: ${e?.message}`);
+        logReferralDatabaseFailure("create_reward_and_ledger", correlationId, e);
+        throw new Error(`[${correlationId}] Database error: failed to persist referral reward and ledger entry.`);
       }
     }
 
@@ -1022,7 +1024,7 @@ class ReferralDatabaseStore {
           pendingPayoutBalance += p.amount;
         }
       } catch (error: any) {
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error loading user referral stats for user ${userId}:`, error);
+        logReferralDatabaseFailure("load_referral_stats", correlationId, error);
         throw new Error(`[${correlationId}] Database unavailable: failed to fetch referral statistics.`);
       }
     } else {
@@ -1350,8 +1352,8 @@ class ReferralDatabaseStore {
           updatedAt: dbPayout.updatedAt.toISOString(),
         };
       } catch (e: any) {
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error persisting payout request and ledger entry:`, e);
-        throw new Error(`[${correlationId}] Database unavailable: failed to submit payout request: ${e?.message}`);
+        logReferralDatabaseFailure("persist_payout_and_ledger", correlationId, e);
+        throw new Error(`[${correlationId}] Database unavailable: failed to submit payout request.`);
       }
     }
 
@@ -1436,10 +1438,7 @@ class ReferralDatabaseStore {
       }
     } catch (error: any) {
       if (isProduction) {
-        console.error(
-          `[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error loading admin payout queue:`,
-          error,
-        );
+        logReferralDatabaseFailure("load_admin_payout_queue", correlationId, error);
         throw new Error(
           `[${correlationId}] Database unavailable: failed to fetch payout queue.`,
         );
@@ -1523,7 +1522,7 @@ class ReferralDatabaseStore {
         };
       } catch (e: any) {
         if (e instanceof ApiError) throw e;
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error approving payout ${payoutId}:`, e);
+        logReferralDatabaseFailure("approve_payout", correlationId, e);
         throw new Error(`[${correlationId}] Database error: failed to approve payout request.`);
       }
     }
@@ -1688,7 +1687,7 @@ class ReferralDatabaseStore {
         };
       } catch (e: any) {
         if (e instanceof ApiError) throw e;
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error settling payout ${payoutId}:`, e);
+        logReferralDatabaseFailure("settle_payout", correlationId, e);
         throw new Error(`[${correlationId}] Database error: failed to mark payout as settled.`);
       }
     }
@@ -1875,7 +1874,7 @@ class ReferralDatabaseStore {
         };
       } catch (e: any) {
         if (e instanceof ApiError) throw e;
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error rejecting payout ${payoutId}:`, e);
+        logReferralDatabaseFailure("reject_payout", correlationId, e);
         throw new Error(`[${correlationId}] Database error: failed to reject payout request.`);
       }
     }
@@ -1986,8 +1985,8 @@ class ReferralDatabaseStore {
 
         return unlockedCount;
       } catch (e: any) {
-        console.error(`[PROD-DATABASE-ERROR][CORRELATION: ${correlationId}] Database error reconciling warranty locks:`, e);
-        throw new Error(`[${correlationId}] Database error: failed to reconcile expired warranty locks: ${e?.message}`);
+        logReferralDatabaseFailure("reconcile_warranty_locks", correlationId, e);
+        throw new Error(`[${correlationId}] Database error: failed to reconcile expired warranty locks.`);
       }
     }
 
@@ -2029,79 +2028,6 @@ class ReferralDatabaseStore {
   // Transitions: NORMAL -> FLAGGED -> FRAUD_HOLD -> ADMIN_REVIEW
   // ================================================================
 
-  private fraudFactors(value: unknown): string[] {
-    if (!Array.isArray(value)) return [];
-    return value.filter((item): item is string => typeof item === "string");
-  }
-
-  private mapFraudProfile(row: {
-    userId: string;
-    status: DbReferralFraudStatus;
-    riskScore: number;
-    riskFactors: unknown;
-    lastEvaluatedAt: Date;
-    updatedAt: Date;
-    history?: Array<{
-      id: string;
-      userId: string;
-      previousStatus: DbReferralFraudStatus;
-      newStatus: DbReferralFraudStatus;
-      reason: string;
-      actorId: string;
-      riskScore: number;
-      riskFactors: unknown;
-      createdAt: Date;
-    }>;
-  }): UserFraudProfile {
-    return {
-      userId: row.userId,
-      status: row.status as FraudStatus,
-      riskScore: row.riskScore,
-      riskFactors: this.fraudFactors(row.riskFactors),
-      lastEvaluatedAt: row.lastEvaluatedAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString(),
-      history: (row.history || []).map((audit) => ({
-        id: audit.id,
-        userId: audit.userId,
-        previousStatus: audit.previousStatus as FraudStatus,
-        newStatus: audit.newStatus as FraudStatus,
-        reason: audit.reason,
-        actorId: audit.actorId,
-        riskScore: audit.riskScore,
-        riskFactors: this.fraudFactors(audit.riskFactors),
-        createdAt: audit.createdAt.toISOString(),
-      })),
-    };
-  }
-
-  private validFraudTransitions(): Record<FraudStatus, FraudStatus[]> {
-    return {
-      [FraudStatus.NORMAL]: [
-        FraudStatus.FLAGGED,
-        FraudStatus.FRAUD_HOLD,
-        FraudStatus.ADMIN_REVIEW,
-        FraudStatus.NORMAL,
-      ],
-      [FraudStatus.FLAGGED]: [
-        FraudStatus.NORMAL,
-        FraudStatus.FRAUD_HOLD,
-        FraudStatus.ADMIN_REVIEW,
-        FraudStatus.FLAGGED,
-      ],
-      [FraudStatus.FRAUD_HOLD]: [
-        FraudStatus.ADMIN_REVIEW,
-        FraudStatus.NORMAL,
-        FraudStatus.FLAGGED,
-        FraudStatus.FRAUD_HOLD,
-      ],
-      [FraudStatus.ADMIN_REVIEW]: [
-        FraudStatus.NORMAL,
-        FraudStatus.FRAUD_HOLD,
-        FraudStatus.FLAGGED,
-        FraudStatus.ADMIN_REVIEW,
-      ],
-    };
-  }
 
   public async getUserFraudProfile(userId: string): Promise<UserFraudProfile> {
     if (process.env.NODE_ENV === "production") {
@@ -2123,7 +2049,7 @@ class ReferralDatabaseStore {
           },
         },
       });
-      return this.mapFraudProfile(row);
+      return mapFraudProfile(row);
     }
 
     if (!this.fraudProfiles.has(userId)) {
@@ -2151,7 +2077,7 @@ class ReferralDatabaseStore {
     riskFactors?: string[];
   }): Promise<UserFraudProfile> {
     const actorId = params.actorId || "SYSTEM";
-    const validTransitions = this.validFraudTransitions();
+    const validTransitions = validFraudTransitions();
 
     if (process.env.NODE_ENV === "production") {
       return prisma.$transaction(async (tx) => {
@@ -2187,7 +2113,7 @@ class ReferralDatabaseStore {
         }
 
         const nextRiskScore = params.riskScore ?? current.riskScore;
-        const nextRiskFactors = params.riskFactors ?? this.fraudFactors(current.riskFactors);
+        const nextRiskFactors = params.riskFactors ?? fraudFactors(current.riskFactors);
         const now = new Date();
 
         await tx.referralFraudProfile.update({
@@ -2238,7 +2164,7 @@ class ReferralDatabaseStore {
             },
           },
         });
-        return this.mapFraudProfile(row);
+        return mapFraudProfile(row);
       });
     }
 
@@ -2291,33 +2217,7 @@ class ReferralDatabaseStore {
     }
   ): Promise<UserFraudProfile> {
     const profile = await this.getUserFraudProfile(userId);
-    let riskScore = profile.riskScore;
-    const factors = new Set(profile.riskFactors);
-
-    if (context?.triggers) {
-      for (const trigger of context.triggers) {
-        factors.add(trigger);
-        if (trigger === "SELF_REFERRAL_ATTEMPT") riskScore = Math.max(riskScore, 45);
-        if (trigger === "NORMALIZED_IDENTITY_COLLISION") riskScore = Math.max(riskScore, 65);
-        if (trigger === "ABNORMAL_VELOCITY") riskScore = Math.max(riskScore, 50);
-        if (trigger === "PAYOUT_IP_MISMATCH") riskScore = Math.max(riskScore, 35);
-        if (trigger === "CRITICAL_SUSPICIOUS_PATTERN") riskScore = Math.max(riskScore, 85);
-      }
-    }
-
-    let targetStatus = profile.status;
-    if (riskScore >= 75) {
-      targetStatus = FraudStatus.FRAUD_HOLD;
-    } else if (riskScore >= 40 && profile.status === FraudStatus.NORMAL) {
-      targetStatus = FraudStatus.FLAGGED;
-    }
-
-    const riskFactors = Array.from(factors).sort();
-    const existingFactors = [...profile.riskFactors].sort();
-    const evidenceChanged =
-      riskScore !== profile.riskScore ||
-      riskFactors.length !== existingFactors.length ||
-      riskFactors.some((factor, index) => factor !== existingFactors[index]);
+    const { riskScore, riskFactors, targetStatus, evidenceChanged } = evaluateReferralRiskEvidence(profile, context?.triggers);
 
     if (targetStatus !== profile.status || evidenceChanged) {
       return this.updateFraudStatus({
@@ -2368,7 +2268,7 @@ class ReferralDatabaseStore {
           },
         }),
       ]);
-      return { total, queue: rows.map((row) => this.mapFraudProfile(row)) };
+      return { total, queue: rows.map((row) => mapFraudProfile(row)) };
     }
 
     const rows = Array.from(this.fraudProfiles.values())

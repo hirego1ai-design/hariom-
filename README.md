@@ -1,64 +1,106 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HireGo AI — Hiring Operating System
 
-## Getting Started
+HireGo AI is a private Next.js App Router and TypeScript application for candidate
+onboarding, managed hiring, employer recruitment workflows, and AI-assisted
+screening. The application uses Prisma/PostgreSQL, server-side role and tenant
+checks, and durable worker workflows. Do not use production data or credentials
+for development or evaluation.
 
-First, run the development server:
+## Repository map
+
+| Path | Responsibility |
+| --- | --- |
+| `src/app/` | App Router pages and server API routes |
+| `src/lib/` | Domain services, validation, auth, workflow and data access |
+| `src/tests/` | Unit, regression, integration and security tests |
+| `prisma/` | PostgreSQL schema and migrations |
+| `scripts/` | Isolated CI bootstrap, audit and worker utilities |
+| `docs/` | Architecture, deployment and production-readiness references |
+| `.github/workflows/` | CI validation, security scanning and release gates |
+
+Architecture references: [AI and skill validation](docs/HIREGO_UNIVERSAL_SKILL_VALIDATION_AND_AI_ARCHITECTURE.md),
+[security audit delivery](docs/SECURITY_AUDIT_DELIVERY.md),
+[video analysis](VIDEO_ANALYSIS_ARCHITECTURE.md), and
+[background recovery worker](docs/WORKFLOW_RECOVERY_WORKER.md).
+
+## Fresh checkout — offline verification
+
+Use Node.js 20 or newer and npm; the enforced offline coverage command requires Node.js 22.8 or newer. Dependencies are pinned by the committed lockfile.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npm run test:offline
+npm run test:offline:coverage
+npm run audit:env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The offline entry point runs real RBAC, test-environment safety, knowledge-screening
+policy, assessment-validation, referral fraud policy, structured-log, and environment contract tests without a live database or external API.
+The coverage gate requires at least 90% lines, 80% branches and 90% functions across the five explicitly listed domain modules. It measures only this targeted subset, not the entire product.
+The migration-safety regression also needs Bash (run on Linux/macOS or WSL).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Local database and development
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Copy `.env.example` to an ignored `.env.local` for local development. Supply
+   the required variables from a secure local source. Never commit secrets.
+2. Provision a dedicated PostgreSQL instance with pgvector (CI uses
+   `pgvector/pgvector:0.8.6-pg16`). Use separate development credentials.
+3. Export the local `DATABASE_URL` and `DIRECT_URL` in the shell for Prisma CLI
+   commands; both must target the intended development database. Validate and generate:
+   ```bash
+   npx prisma validate
+   npx prisma generate
+   ```
+4. Apply migrations following the repository's local/CI bootstrap procedure
+   below for a new disposable database. Never use production URLs.
+5. Run `npm run dev`; open http://localhost:3000.
 
-## Learn More
+## Full regression suite
 
-To learn more about Next.js, take a look at the following resources:
+Provision a **disposable localhost** database named `hirego_ci` or
+`hirego_test` (or `hirego_test_<suffix>`). Export both database URLs to the
+same database, unset production/provider/Redis credentials, and explicitly opt
+in for this shell only. Use an isolated checkout with no production .env files.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+export HIREGO_TEST_DATABASE=1
+export NODE_ENV=test
+npx prisma validate
+npx prisma generate
+bash scripts/run-isolated-ci-migrations.sh
+npm test
+npm run test:audit
+npm run verify:phase5
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The migration bootstrap deliberately inserts the isolated CI admin configuration
+before later migrations. Its bootstrap helper accepts `hirego_ci` or
+`hirego_test_phase5`; use one of those names for the full migration sequence.
+Do not set `HIREGO_TEST_DATABASE=1` in production or a shared shell profile.
+`NODE_ENV` and `VERCEL` are runtime/platform-managed; `HIREGO_AUDIT_BUILD` and
+`BASE_URL` are script-only settings, and `MOCK_DB=true` is explicitly rejected by the runtime.
+Live-flow verification requires a separate local development server connected
+to the same disposable database; it expects actual development OTP responses,
+not a master code.
 
-## Deploy on Vercel
+## CI, deployment and security
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `deploy.yml`: enforced database-independent coverage on Node 22, isolated PostgreSQL migrations, full suite,
+  typecheck, lint, audit and production build.
+- `phase5-verification.yml`: Phase 5 verification and authenticated tenant/RBAC
+  attack matrix on a disposable database.
+- `security.yml`: production dependency audit, Gitleaks and CodeQL on supported Node 24 action versions, plus an explicit redacted full-history and working-tree scan.
+  Never suppress real findings; rotate/revoke exposed credentials before
+  considering coordinated history cleanup. For a complete local scan, see [secret response procedure](docs/SECRET_RESPONSE.md).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+CI validates builds; it does not itself deploy Vercel or Railway. Follow
+[Deployment guide](DEPLOYMENT.md) and [release checklist](DEPLOYMENT_CHECKLIST.md).
+Production rollout must preserve server-side authentication, tenant isolation,
+consent, malware quarantine, approvals, and auditability. See [AGENTS.md](AGENTS.md)
+for repository-specific development rules.
 
-## Payment Architecture Overview
-HireGo AI uses a streamlined, two-provider payment architecture supporting only **Stripe** and **PayU**.
-- **Stripe**: Handles primary credit card processing and international payments.
-- **PayU**: Handles domestic (India) transactions and local payment methods.
-- *Note*: Legacy providers (PhonePe and Razorpay) have been completely purged from the codebase and database schema. Do not attempt to use them.
+## Payments
 
-## Development Setup Instructions
-1. **Clone the repository** and install dependencies using `npm install`.
-2. **Environment Variables**: Copy `.env.example` to `.env.local` and fill in the required database, custom JWT/session, Redis, storage, and provider values.
-3. **Database Setup**: Run `npx prisma migrate dev` to apply the latest database schema to your local PostgreSQL instance.
-4. **Start Development Server**: Run `npm run dev` and navigate to `http://localhost:3000`.
-
-## Testing Instructions
-HireGo AI includes a comprehensive suite of tests to ensure production readiness.
-- **Offline Tests**: Run `npm run test:audit` (contains ~175 tests validating core logic and payments).
-- **Phase 5 Tests**: Run `npm run test:phase5` for integration testing of recent architectural phases.
-- Ensure all tests pass before proposing a pull request.
-
-## CI and deployment
-The repository uses GitHub Actions for validation and security checks:
-- `phase5-verification.yml`: Runs the Phase 5 tests and type-checking on pull requests.
-- `security.yml`: Runs dependency review on pull requests plus CodeQL and secret scanning.
-- `deploy.yml`: Validates Prisma migrations against disposable PostgreSQL, typechecks, lints, tests, audits dependencies, and builds the application.
-
-The workflow does **not** deploy Vercel or Railway. Follow `DEPLOYMENT.md` and
-`DEPLOYMENT_CHECKLIST.md` for controlled deployment, provider verification,
-worker health, and release sign-off.
+Stripe handles international credit-card payments and PayU handles domestic
+Indian payments. Legacy PhonePe/Razorpay providers are not supported; do not
+reintroduce them. Never test payment flows with live customer credentials.

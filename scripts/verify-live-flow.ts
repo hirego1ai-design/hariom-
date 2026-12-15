@@ -1,5 +1,11 @@
+import { randomBytes } from "node:crypto";
+import { assertDisposableTestEnvironment } from "../src/tests/test-safety";
+
 async function testLiveFlow() {
+  assertDisposableTestEnvironment();
   const baseUrl = "http://localhost:3000";
+  const candidatePassword = `Aa1!${randomBytes(24).toString("hex")}`;
+  const employerPassword = `Aa1!${randomBytes(24).toString("hex")}`;
   console.log("==================================================");
   console.log(" HIREGO AI — FULL-STACK LIVE FLOW VERIFICATION");
   console.log("==================================================");
@@ -12,7 +18,7 @@ async function testLiveFlow() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       email: testEmail,
-      password: "StrongPassword123!",
+      password: candidatePassword,
       name: "Alex Verification User",
       role: "CANDIDATE",
     }),
@@ -20,19 +26,24 @@ async function testLiveFlow() {
   const regJson = await regRes.json();
   console.log(`Status: ${regRes.status} | Success: ${regJson.success}`);
 
-  // 2. OTP Verification (using dev master code 123456)
+  if (!regRes.ok || !regJson.success || !/^\d{6}$/.test(regJson.debugOtp ?? "")) {
+    throw new Error("Candidate registration did not return a development OTP; verify the isolated development server.");
+  }
+
+  // 2. OTP Verification (development response only; no master-code fallback)
   console.log(`\n[2/6] Verifying OTP...`);
   const otpRes = await fetch(`${baseUrl}/api/auth/verify-otp`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       email: testEmail,
-      otp: regJson.debugOtp || "123456",
+      otp: regJson.debugOtp,
       type: "VERIFY_EMAIL",
     }),
   });
   const cookie = otpRes.headers.get("set-cookie") || "";
   const otpJson = await otpRes.json();
+  if (!otpRes.ok || !otpJson.success || !cookie) throw new Error("Candidate OTP verification failed.");
   console.log(`Status: ${otpRes.status} | Verified: ${otpJson.success} | Cookie Issued: ${cookie.length > 0}`);
 
   // 3. Fetch Candidate Profile with Session Cookie
@@ -88,23 +99,29 @@ async function testLiveFlow() {
       email: empEmail,
       industry: "Technology",
       companySize: "10-50",
-      password: "StrongPassword123!",
-      confirmPassword: "StrongPassword123!",
+      password: employerPassword,
+      confirmPassword: employerPassword,
     }),
   });
   const empRegJson = await empRegRes.json();
   console.log(`Employer Register Status: ${empRegRes.status} | Success: ${empRegJson.success}`);
+
+  if (!empRegRes.ok || !empRegJson.success || !/^\d{6}$/.test(empRegJson.debugOtp ?? "")) {
+    throw new Error("Employer registration did not return a development OTP; verify the isolated development server.");
+  }
 
   const empOtpRes = await fetch(`${baseUrl}/api/auth/verify-otp`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       email: empEmail,
-      otp: empRegJson.debugOtp || "123456",
+      otp: empRegJson.debugOtp,
       type: "VERIFY_EMAIL",
     }),
   });
   const empCookie = empOtpRes.headers.get("set-cookie") || "";
+  const empOtpJson = await empOtpRes.json();
+  if (!empOtpRes.ok || !empOtpJson.success || !empCookie) throw new Error("Employer OTP verification failed.");
 
   const companyRes = await fetch(`${baseUrl}/api/employer/company`, {
     headers: { Cookie: empCookie },
