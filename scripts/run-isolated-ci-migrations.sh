@@ -7,6 +7,10 @@ if [[ "${HIREGO_TEST_DATABASE:-}" != "1" ]]; then
   exit 1
 fi
 
+# Apply the same fail-closed database guard used by the regression suite before
+# moving any migration directories or contacting PostgreSQL.
+node --import tsx scripts/assert-disposable-test-env.ts
+
 guard="20261005100000_voice_ai_routing_defaults"
 root="prisma/migrations"
 hold="$(mktemp -d)"

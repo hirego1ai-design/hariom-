@@ -7,6 +7,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   audit-and-build:
     name: Build, Typecheck & Validate
@@ -33,6 +36,8 @@ jobs:
     steps:
       - name: Checkout Codebase
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js Environment
         uses: actions/setup-node@v4
@@ -51,6 +56,9 @@ jobs:
 
       - name: Build Railway background worker image
         run: docker build -f Dockerfile.recorded-assessment-scheduler -t hirego-background-worker:ci .
+
+      - name: Run Standalone Offline Tests with Coverage
+        run: npm run test:offline:coverage
 
       - name: Apply Prisma Migrations to Isolated CI Database
         run: bash scripts/run-isolated-ci-migrations.sh
@@ -87,9 +95,12 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
       - name: Build Next.js Standalone Production Output
-        run: npm run build
+        run: |
+          export JWT_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
+          export INTERNAL_API_KEY="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
+          echo "::add-mask::$JWT_SECRET"
+          echo "::add-mask::$INTERNAL_API_KEY"
+          npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
           NODE_ENV: production
-          JWT_SECRET: ci_cd_test_jwt_secret_key_32chars_2026
-          INTERNAL_API_KEY: ci_cd_test_internal_api_key_32chars

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { spawnSync } from "node:child_process";
 import { assertDisposableTestEnvironment, withBlockedProviderNetwork } from "./test-safety";
 
 const localUrl = "postgresql://postgres:postgres@localhost:5432/hirego_ci?schema=public";
@@ -50,4 +51,24 @@ test("explicit provider stubs can be tested without an actual HTTP request", asy
   });
   assert.equal(response, "stubbed response");
   assert.equal(globalThis.fetch, originalFetch);
+});
+
+test("migration bootstrap refuses a remote database before running Prisma", { skip: process.platform === "win32" }, () => {
+  const result = spawnSync("bash", ["scripts/run-isolated-ci-migrations.sh"], {
+    env: {
+      ...process.env,
+      NODE_ENV: "test",
+      HIREGO_TEST_DATABASE: "1",
+      DATABASE_URL: "postgresql://db.invalid/hirego_test",
+      DIRECT_URL: "postgresql://db.invalid/hirego_test",
+      UPSTASH_REDIS_REST_URL: "",
+      UPSTASH_REDIS_REST_TOKEN: "",
+    },
+    encoding: "utf8",
+    timeout: 15_000,
+  });
+  assert.ifError(result.error);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Tests blocked:/);
+  assert.doesNotMatch(result.stdout, /Applying migrations/);
 });

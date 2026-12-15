@@ -1,5 +1,6 @@
 // Run a local build/server without loading deployment credentials from .env files.
 import fs from "node:fs";
+import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 
 const action = process.argv[2];
@@ -19,10 +20,10 @@ Object.assign(isolatedEnv, {
   HIREGO_AUDIT_BUILD: "1",
   DATABASE_URL: "postgresql://audit:audit@127.0.0.1:1/hirego_audit?connect_timeout=2",
   DIRECT_URL: "postgresql://audit:audit@127.0.0.1:1/hirego_audit?connect_timeout=2",
-  NEXTAUTH_SECRET: "local-audit-only-secret-not-for-deployment-2026",
-  JWT_SECRET: "local-audit-only-secret-not-for-deployment-2026",
-  SESSION_SECRET: "local-audit-only-secret-not-for-deployment-2026",
-  INTERNAL_API_KEY: "local-audit-internal-not-for-deployment-2026",
+  NEXTAUTH_SECRET: randomBytes(32).toString("hex"),
+  JWT_SECRET: randomBytes(32).toString("hex"),
+  SESSION_SECRET: randomBytes(32).toString("hex"),
+  INTERNAL_API_KEY: randomBytes(32).toString("hex"),
   APP_URL: "http://127.0.0.1:3107",
   NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3107",
   NEXT_TELEMETRY_DISABLED: "1",
