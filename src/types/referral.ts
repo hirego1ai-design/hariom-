@@ -4,7 +4,7 @@
  * Terminology: HireGo Managed Hiring™ (Contingency / Success-Based Placement)
  */
 
-import { UserRole } from "./user";
+import type { UserRole } from "./user";
 
 // ================================================================
 // 1. ENUMS

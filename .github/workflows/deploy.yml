@@ -11,7 +11,23 @@ permissions:
   contents: read
 
 jobs:
+  offline-verification:
+    name: Database-independent coverage gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Enforce offline coverage thresholds
+        run: npm run test:offline:coverage
+
   audit-and-build:
+    needs: offline-verification
     name: Build, Typecheck & Validate
     runs-on: ubuntu-latest
     env:
@@ -56,9 +72,6 @@ jobs:
 
       - name: Build Railway background worker image
         run: docker build -f Dockerfile.recorded-assessment-scheduler -t hirego-background-worker:ci .
-
-      - name: Run Standalone Offline Tests with Coverage
-        run: npm run test:offline:coverage
 
       - name: Apply Prisma Migrations to Isolated CI Database
         run: bash scripts/run-isolated-ci-migrations.sh

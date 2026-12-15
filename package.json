@@ -17,8 +17,8 @@
     "seed:email-templates": "node scripts/seed-approved-email-templates.mjs",
     "test:attack-matrix": "tsx scripts/authenticated-attack-matrix.ts",
     "test:ai-credentials": "tsx --test src/tests/ai-provider-credentials.test.ts",
-    "test:offline": "tsx --test src/tests/permissions.test.ts src/tests/test-safety-regression.test.ts src/tests/knowledge-screening-policy.test.ts src/tests/assessment-policy-validation.test.ts",
-    "test:offline:coverage": "node --import tsx --experimental-test-coverage --test src/tests/permissions.test.ts src/tests/test-safety-regression.test.ts src/tests/knowledge-screening-policy.test.ts src/tests/assessment-policy-validation.test.ts"
+    "test:offline": "tsx --test src/tests/permissions.test.ts src/tests/test-safety-regression.test.ts src/tests/knowledge-screening-policy.test.ts src/tests/assessment-policy-validation.test.ts src/tests/referral-fraud-policy.test.ts src/tests/referral-operational-log.test.ts",
+    "test:offline:coverage": "node --import tsx --experimental-test-coverage --test-coverage-include=\"**/src/lib/permissions.ts\" --test-coverage-include=\"**/src/lib/knowledgeScreeningPolicy.ts\" --test-coverage-include=\"**/src/lib/assessmentPolicyValidation.ts\" --test-coverage-include=\"**/src/lib/referral-fraud-policy.ts\" --test-coverage-include=\"**/src/lib/referral-operational-log.ts\" --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 --test src/tests/permissions.test.ts src/tests/test-safety-regression.test.ts src/tests/knowledge-screening-policy.test.ts src/tests/assessment-policy-validation.test.ts src/tests/referral-fraud-policy.test.ts src/tests/referral-operational-log.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1116.0",
