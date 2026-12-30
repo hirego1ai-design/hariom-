@@ -72,7 +72,7 @@ export default function AssessmentRestrictionReviewPage() {
 
   useEffect(() => {
     void load(1);
-  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [status]);
 
   async function applyDecision() {
     if (!reviewTarget || reviewSaving || reviewNote.trim().length < 3) return;
