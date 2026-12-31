@@ -1,8 +1,8 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { ApiError, enforceRateLimit, getCurrentSession, handleApiError, jsonError, readValidatedJson } from "@/lib";
 import { prisma } from "@/lib/prisma";
-import { getOptionalEnv, requireProductionEnv } from "@/lib/env";
+import { resolveInterviewIceServers } from "@/lib/interview/iceServers";
 import {
   reconcileCopilotReservation,
   releaseCopilotReservation,
@@ -86,21 +86,6 @@ async function findAuthorizedInterview(session: { id: string; role: string; auth
   
   const profile = await prisma.employerProfile.findUnique({ where: { userId: session.id }, select: { companyId: true } });
   return profile?.companyId === interview.application.job.companyId ? interview : null;
-}
-
-function iceServers() {
-  const turnUrl = getOptionalEnv("TURN_URL");
-  const username = getOptionalEnv("TURN_USERNAME");
-  const credential = getOptionalEnv("TURN_CREDENTIAL");
-  if (process.env.NODE_ENV === "production" && (!turnUrl || !username || !credential)) {
-    requireProductionEnv("TURN_URL");
-    requireProductionEnv("TURN_USERNAME");
-    requireProductionEnv("TURN_CREDENTIAL");
-  }
-  return [
-    { urls: "stun:stun.l.google.com:19302" },
-    ...(turnUrl && username && credential ? [{ urls: turnUrl, username, credential }] : []),
-  ];
 }
 
 export async function GET(req: NextRequest) {
@@ -210,7 +195,7 @@ export async function GET(req: NextRequest) {
         participantLabels,
         roundTitle: interview.roundProgress?.round.name || "Interview",
         isHost: session.role !== "CANDIDATE",
-        iceServers: iceServers(),
+        iceServers: await resolveInterviewIceServers(interview.id),
         signaling: {
           offers: visibleSignals.filter((signal) => signal.type === "OFFER").map((signal) => ({ id: signal.id, senderId: signal.senderId, ...(signal.payload as object) })),
           answers: visibleSignals.filter((signal) => signal.type === "ANSWER").map((signal) => ({ id: signal.id, senderId: signal.senderId, ...(signal.payload as object) })),

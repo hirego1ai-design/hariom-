@@ -2,26 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, handleApiError, ApiError } from "@/lib/apiSecurity";
-import { getOptionalEnv, requireProductionEnv } from "@/lib/env";
-
-/**
- * Generate ICE servers for WebRTC connection
- * Returns STUN server + TURN server (if configured)
- */
-function iceServers() {
-  const turnUrl = getOptionalEnv("TURN_URL");
-  const username = getOptionalEnv("TURN_USERNAME");
-  const credential = getOptionalEnv("TURN_CREDENTIAL");
-  if (process.env.NODE_ENV === "production" && (!turnUrl || !username || !credential)) {
-    requireProductionEnv("TURN_URL");
-    requireProductionEnv("TURN_USERNAME");
-    requireProductionEnv("TURN_CREDENTIAL");
-  }
-  return [
-    { urls: "stun:stun.l.google.com:19302" },
-    ...(turnUrl && username && credential ? [{ urls: turnUrl, username, credential }] : []),
-  ];
-}
+import { resolveInterviewIceServers } from "@/lib/interview/iceServers";
 
 /**
  * Verify that the authenticated user's company owns the interview
@@ -94,7 +75,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       roomId,
       accessToken: null, // Legacy compatibility field
       credentials: {
-        iceServers: iceServers(),
+        iceServers: await resolveInterviewIceServers(interview.id),
       },
     });
   } catch (error) {
